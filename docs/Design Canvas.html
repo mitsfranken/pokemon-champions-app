@@ -1,0 +1,899 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ポケモン分析サイト — Design Canvas</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  html, body { margin:0; padding:0; height:100%; }
+  body { font-family:"Noto Sans JP",-apple-system,system-ui,sans-serif; background:#eceae5; }
+  #root { height:100%; }
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" crossorigin></script>
+</head>
+<body>
+<div id="root"></div>
+
+<!-- ===== TOKENS ===== -->
+<script>
+window.T = {
+  bg:          'oklch(0.975 0.006 80)',
+  bgSub:       'oklch(0.945 0.008 80)',
+  surface:     '#FFFFFF',
+  border:      'oklch(0.90 0.01 80)',
+  ink:         'oklch(0.20 0.012 250)',
+  ink2:        'oklch(0.42 0.012 250)',
+  ink3:        'oklch(0.60 0.012 250)',
+  muted:       'oklch(0.74 0.008 80)',
+  primary:     'oklch(0.52 0.18 25)',
+  primarySoft: 'oklch(0.93 0.045 25)',
+  good:        'oklch(0.48 0.13 152)',
+  goodSoft:    'oklch(0.93 0.05 152)',
+  bad:         'oklch(0.52 0.17 28)',
+  badSoft:     'oklch(0.93 0.05 28)',
+  fontJp:   '"Noto Sans JP",-apple-system,system-ui,sans-serif',
+  fontMono: '"JetBrains Mono",ui-monospace,SFMono-Regular,monospace',
+  r1:6, r2:10, r3:14, r4:20, rPill:9999,
+  shadow1:'0 1px 2px rgba(20,18,15,0.05),0 1px 1px rgba(20,18,15,0.04)',
+  shadow2:'0 4px 14px rgba(20,18,15,0.08),0 1px 3px rgba(20,18,15,0.05)',
+  types:{
+    normal:   {bg:'#A8A8A8',text:'#fff'},
+    fire:     {bg:'#F08028',text:'#fff'},
+    water:    {bg:'#2890E0',text:'#fff'},
+    electric: {bg:'#F8C800',text:'#3a2a00'},
+    grass:    {bg:'#58B030',text:'#fff'},
+    ice:      {bg:'#40C0E8',text:'#fff'},
+    fighting: {bg:'#C83020',text:'#fff'},
+    poison:   {bg:'#8040A8',text:'#fff'},
+    ground:   {bg:'#A87840',text:'#fff'},
+    flying:   {bg:'#6898D8',text:'#fff'},
+    psychic:  {bg:'#D83870',text:'#fff'},
+    bug:      {bg:'#78A808',text:'#fff'},
+    rock:     {bg:'#A09038',text:'#fff'},
+    ghost:    {bg:'#483880',text:'#fff'},
+    dragon:   {bg:'#2040C0',text:'#fff'},
+    dark:     {bg:'#404040',text:'#fff'},
+    steel:    {bg:'#38A0B0',text:'#fff'},
+    fairy:    {bg:'#E888B0',text:'#fff'},
+  },
+  typeJp:{
+    normal:'ノーマル',fire:'ほのお',water:'みず',grass:'くさ',electric:'でんき',
+    ice:'こおり',fighting:'かくとう',poison:'どく',ground:'じめん',flying:'ひこう',
+    psychic:'エスパー',bug:'むし',rock:'いわ',ghost:'ゴースト',dragon:'ドラゴン',
+    dark:'あく',steel:'はがね',fairy:'フェアリー',
+  },
+};
+(function(){
+  const s = document.createElement('style');
+  const T = window.T;
+  s.textContent = `*, *::before, *::after{box-sizing:border-box}
+  body{color:${T.ink};font-family:${T.fontJp}}
+  input,select,button{font-family:${T.fontJp}}`;
+  document.head.appendChild(s);
+})();
+</script>
+
+<!-- ===== MOCK DATA ===== -->
+<script>
+window.MOCK = {
+  party: [
+    { name:'ローブシン',  types:['fighting'],       img:'https://img.gamewith.jp/article_tools/pokemon-champions/gacha/534.png',  nature:'いじっぱり', item:'くろおび',       isMega:false },
+    { name:'ブリジュラス', types:['steel','dragon'], img:'https://img.gamewith.jp/article_tools/pokemon-champions/gacha/1018.png', nature:'ひかえめ',   item:'とつげきチョッキ', isMega:false },
+    { name:'ガブリアス',  types:['dragon','ground'], img:'https://img.gamewith.jp/article_tools/pokemon-champions/gacha/445.png',  nature:'ようき',     item:'',              isMega:true  },
+    { name:'ミミッキュ',  types:['ghost','fairy'],   img:'https://img.gamewith.jp/article_tools/pokemon-champions/gacha/778.png',  nature:'ようき',     item:'のろいのおふだ', isMega:false },
+    { name:'ゲッコウガ',  types:['water','dark'],    img:'https://img.gamewith.jp/article_tools/pokemon-champions/gacha/658.png',  nature:'おくびょう', item:'',              isMega:false },
+    null,
+  ],
+  metaTop: [
+    { name:'ガブリアス',  types:['dragon','ground'], img:'https://img.gamewith.jp/article_tools/pokemon-champions/gacha/445.png',  rate:'18.2%', score: 3 },
+    { name:'ブリジュラス', types:['steel','dragon'], img:'https://img.gamewith.jp/article_tools/pokemon-champions/gacha/1018.png', rate:'15.7%', score: 1 },
+    { name:'ローブシン',  types:['fighting'],         img:'https://img.gamewith.jp/article_tools/pokemon-champions/gacha/534.png',  rate:'13.4%', score: 2 },
+    { name:'ミミッキュ',  types:['ghost','fairy'],   img:'https://img.gamewith.jp/article_tools/pokemon-champions/gacha/778.png',  rate:'11.2%', score:-1 },
+    { name:'ウーラオス', types:['fighting','water'],  img:'https://img.gamewith.jp/article_tools/pokemon-champions/gacha/892.png',  rate:'9.8%',  score:-2 },
+    { name:'ゲッコウガ',  types:['water','dark'],    img:'https://img.gamewith.jp/article_tools/pokemon-champions/gacha/658.png',  rate:'8.1%',  score: 0 },
+  ],
+  damage: {
+    atk:  { name:'ローブシン',  types:['fighting'],       nature:'いじっぱり', atk:211, item:'くろおび',   ability:'てつのこぶし' },
+    def:  { name:'ブリジュラス', types:['steel','dragon'], nature:'ひかえめ',   def:150, hp:197, item:'' },
+    move: { name:'ドレインパンチ', type:'fighting', category:'physical', power:75 },
+    result:{ min:170, max:204, minPct:86.3, maxPct:103.6, hits:1, isOneshot:true, effectiveness:2 },
+  },
+};
+</script>
+
+<!-- ===== COMPONENTS ===== -->
+<script type="text/babel">
+const { useState } = React;
+const T = window.T;
+
+function TypeBadge({ type, size='sm' }) {
+  const col = T.types[type] || { bg:'#999', text:'#fff' };
+  const sizes = { xs:{h:18,fs:10,px:6}, sm:{h:22,fs:11,px:8}, md:{h:26,fs:13,px:10} };
+  const s = sizes[size] || sizes.sm;
+  return (
+    <span style={{
+      display:'inline-flex', alignItems:'center', justifyContent:'center',
+      height:s.h, padding:`0 ${s.px}px`, fontSize:s.fs, fontWeight:700,
+      fontFamily:T.fontJp, letterSpacing:'0.04em', lineHeight:1,
+      borderRadius:T.rPill, background:col.bg, color:col.text, whiteSpace:'nowrap',
+    }}>{T.typeJp[type] || type}</span>
+  );
+}
+
+function Pill({ children, tone='neutral', size='md', onClick, style:sx={} }) {
+  const tones = {
+    primary:{ bg:T.primary,    color:'#fff',    border:'none' },
+    good:   { bg:T.good,       color:'#fff',    border:'none' },
+    bad:    { bg:T.bad,        color:'#fff',    border:'none' },
+    soft:   { bg:T.primarySoft,color:T.primary, border:'none' },
+    neutral:{ bg:T.bgSub,      color:T.ink2,    border:`1px solid ${T.border}` },
+    outline:{ bg:'transparent', color:T.primary, border:`1.5px solid ${T.primary}` },
+  };
+  const c = tones[tone] || tones.neutral;
+  const h = size==='lg'?44:size==='sm'?28:36;
+  const fs = size==='lg'?14:size==='sm'?11:13;
+  return (
+    <button onClick={onClick} style={{
+      display:'inline-flex', alignItems:'center', justifyContent:'center',
+      height:h, padding:`0 ${h*0.45}px`, fontSize:fs, fontWeight:600,
+      fontFamily:T.fontJp, borderRadius:T.rPill, cursor:'pointer',
+      whiteSpace:'nowrap', minWidth:h*1.2, ...c, ...sx,
+    }}>{children}</button>
+  );
+}
+
+function NatureChip({ v }) {
+  if (v===1.1) return <span style={{color:T.bad,fontWeight:700,fontSize:11}}>▲</span>;
+  if (v===0.9) return <span style={{color:'#5A8FE0',fontWeight:700,fontSize:11}}>▼</span>;
+  return <span style={{color:T.ink3,fontSize:11}}>−</span>;
+}
+
+function StatBar({ value, max=180 }) {
+  const pct = Math.min(100, value/max*100);
+  const color = pct > 80 ? T.bad : pct > 55 ? T.primary : T.good;
+  return (
+    <div style={{ height:4, background:T.bgSub, borderRadius:T.rPill, overflow:'hidden' }}>
+      <div style={{ height:'100%', width:`${pct}%`, background:color, borderRadius:T.rPill }} />
+    </div>
+  );
+}
+
+function Card({ children, selected, style:sx={}, onClick }) {
+  return (
+    <div onClick={onClick} style={{
+      background:T.surface, borderRadius:T.r3,
+      border: selected ? `1.5px solid ${T.primary}` : `1px solid ${T.border}`,
+      boxShadow: selected ? T.shadow2 : T.shadow1,
+      ...sx,
+    }}>{children}</div>
+  );
+}
+
+function SectionLabel({ children }) {
+  return (
+    <div style={{
+      fontSize:10, fontWeight:700, letterSpacing:'0.12em', textTransform:'uppercase',
+      color:T.ink3, marginBottom:6,
+    }}>{children}</div>
+  );
+}
+
+function DamageBar({ minPct, maxPct, color }) {
+  return (
+    <div style={{ position:'relative', height:10, background:T.bgSub, borderRadius:T.rPill, overflow:'hidden' }}>
+      <div style={{
+        position:'absolute', left:0, height:'100%', borderRadius:T.rPill,
+        width:`${Math.min(100,maxPct)}%`, background:color, opacity:0.3,
+      }} />
+      <div style={{
+        position:'absolute', left:0, height:'100%', borderRadius:T.rPill,
+        width:`${Math.min(100,minPct)}%`, background:color,
+      }} />
+    </div>
+  );
+}
+
+function HitChip({ hits, isOneshot }) {
+  const bg  = isOneshot ? T.badSoft  : T.goodSoft;
+  const col = isOneshot ? T.bad      : T.good;
+  return (
+    <span style={{
+      display:'inline-flex', alignItems:'center', height:24, padding:'0 10px',
+      background:bg, color:col, borderRadius:T.rPill,
+      fontSize:12, fontWeight:700, fontFamily:T.fontJp,
+    }}>{isOneshot ? '乱数1発' : `確定${hits}発`}</span>
+  );
+}
+
+function EffLabel({ effectiveness }) {
+  if (effectiveness===0)  return <span style={{color:T.ink3,fontWeight:700,fontSize:13}}>無効</span>;
+  if (effectiveness<=0.5) return <span style={{color:'#5A8FE0',fontWeight:700,fontSize:13}}>今一つ</span>;
+  if (effectiveness===2)  return <span style={{color:T.bad,fontWeight:700,fontSize:13}}>抜群！</span>;
+  if (effectiveness>=4)   return <span style={{color:T.bad,fontWeight:700,fontSize:13}}>超抜群！</span>;
+  return <span style={{color:T.ink3,fontWeight:700,fontSize:13}}>等倍</span>;
+}
+
+function TabIcon({ id, active }) {
+  const color = active ? T.primary : T.ink3;
+  const stroke = { fill:'none', stroke:color, strokeWidth:1.75, strokeLinecap:'round', strokeLinejoin:'round' };
+  if (id === 'party') return (
+    <svg width={22} height={22} viewBox="0 0 24 24" {...stroke}>
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+      <circle cx="9" cy="7" r="4"/>
+      <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+      <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+    </svg>
+  );
+  if (id === 'damage') return (
+    <svg width={22} height={22} viewBox="0 0 24 24" {...stroke}>
+      <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/>
+      <polyline points="14 2 14 8 20 8"/>
+      <line x1="9" x2="15" y1="13" y2="13"/>
+      <line x1="9" x2="12" y1="17" y2="17"/>
+    </svg>
+  );
+  if (id === 'meta') return (
+    <svg width={22} height={22} viewBox="0 0 24 24" {...stroke}>
+      <line x1="18" x2="18" y1="20" y2="10"/>
+      <line x1="12" x2="12" y1="20" y2="4"/>
+      <line x1="6"  x2="6"  y1="20" y2="14"/>
+    </svg>
+  );
+  return null;
+}
+
+function TabBar({ active, onChange }) {
+  const tabs = [
+    { id:'party',  label:'パーティ' },
+    { id:'damage', label:'ダメ計' },
+    { id:'meta',   label:'メタ分析' },
+  ];
+  return (
+    <div style={{
+      position:'absolute', bottom:0, left:0, right:0, height:56,
+      display:'flex', alignItems:'center',
+      background:'rgba(255,255,255,0.88)',
+      borderTop:`1px solid ${T.border}`,
+      backdropFilter:'blur(20px) saturate(160%)',
+      WebkitBackdropFilter:'blur(20px) saturate(160%)',
+    }}>
+      {tabs.map(t => (
+        <button key={t.id} onClick={() => onChange(t.id)} style={{
+          flex:1, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center',
+          gap:3, height:'100%', border:'none', background:'none', cursor:'pointer',
+          color: active===t.id ? T.primary : T.ink3,
+          fontSize:10, fontWeight: active===t.id ? 700 : 500, fontFamily:T.fontJp,
+        }}>
+          <TabIcon id={t.id} active={active===t.id} />
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function AppHeader({ title, subtitle, action }) {
+  return (
+    <div style={{
+      padding:'16px 14px 12px',
+      display:'flex', alignItems:'flex-end', justifyContent:'space-between',
+      borderBottom:`1px solid ${T.border}`, background:T.surface,
+    }}>
+      <div>
+        <div style={{ fontSize:18, fontWeight:900, color:T.ink, lineHeight:1.2 }}>{title}</div>
+        {subtitle && <div style={{ fontSize:11, color:T.ink3, marginTop:3 }}>{subtitle}</div>}
+      </div>
+      {action}
+    </div>
+  );
+}
+
+window.UI = { TypeBadge, Pill, NatureChip, StatBar, Card, SectionLabel, DamageBar, HitChip, EffLabel, TabBar, AppHeader };
+</script>
+
+<!-- ===== SCREEN: PARTY ===== -->
+<script type="text/babel">
+const _useState = React.useState;
+const { TypeBadge:TB, Pill:PL, Card:CA, SectionLabel:SL, TabBar:TAB, AppHeader:AH } = window.UI;
+const T_ = window.T;
+const MOCK_ = window.MOCK;
+
+function SlotCard({ slot, selected, onClick }) {
+  if (!slot) return (
+    <div onClick={onClick} style={{
+      height:88, borderRadius:T_.r3, border:`1.5px dashed ${T_.border}`,
+      display:'flex', alignItems:'center', justifyContent:'center',
+      cursor:'pointer', color:T_.muted, fontSize:12,
+    }}>空き</div>
+  );
+  return (
+    <CA selected={selected} style={{ padding:'10px 10px 8px', cursor:'pointer', position:'relative' }} onClick={onClick}>
+      {slot.isMega && (
+        <span style={{
+          position:'absolute', top:6, right:6,
+          background:'#E8732E', color:'#fff', fontSize:8, fontWeight:700,
+          borderRadius:T_.r1, padding:'1px 5px',
+        }}>メガ</span>
+      )}
+      <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+        <img src={slot.img} width={40} height={40} style={{ objectFit:'contain', flexShrink:0 }} alt="" />
+        <div style={{ flex:1, minWidth:0 }}>
+          <div style={{ fontSize:12, fontWeight:700, marginBottom:3 }}>{slot.name}</div>
+          <div style={{ display:'flex', gap:3, flexWrap:'wrap' }}>
+            {slot.types.map(t => <TB key={t} type={t} size="xs" />)}
+          </div>
+          <div style={{ fontSize:10, color:T_.ink3, marginTop:4, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
+            {slot.nature} / {slot.item || '持ち物なし'}
+          </div>
+        </div>
+      </div>
+    </CA>
+  );
+}
+
+function EditPanel({ slot }) {
+  const stats = [
+    { key:'atk', label:'攻撃', value:211, ev:32, nat:1.1 },
+    { key:'def', label:'防御', value:116, ev:0,  nat:1.0 },
+    { key:'spa', label:'特攻', value:77,  ev:0,  nat:0.9 },
+    { key:'spd', label:'特防', value:95,  ev:0,  nat:1.0 },
+    { key:'spe', label:'素早', value:68,  ev:0,  nat:1.0 },
+    { key:'hp',  label:'HP',   value:175, ev:0,  nat:1.0 },
+  ];
+  return (
+    <CA style={{ margin:'0 0 8px' }}>
+      <div style={{ padding:'12px 12px 8px', borderBottom:`1px solid ${T_.border}`, display:'flex', alignItems:'center', gap:10 }}>
+        <img src={slot.img} width={52} height={52} style={{ objectFit:'contain' }} alt="" />
+        <div>
+          <div style={{ fontSize:16, fontWeight:900 }}>{slot.name}</div>
+          <div style={{ display:'flex', gap:4, marginTop:4 }}>
+            {slot.types.map(t => <TB key={t} type={t} size="sm" />)}
+          </div>
+        </div>
+        <PL tone="soft" size="sm" style={{ marginLeft:'auto' }}>メガシンカ</PL>
+      </div>
+      <div style={{ padding:'10px 12px' }}>
+        <div style={{ display:'flex', gap:8, marginBottom:12 }}>
+          <div style={{ flex:1 }}>
+            <SL>性格</SL>
+            <div style={{ padding:'6px 10px', border:`1px solid ${T_.border}`, borderRadius:T_.r2, fontSize:13, color:T_.ink }}>{slot.nature}</div>
+          </div>
+          <div style={{ flex:2 }}>
+            <SL>持ち物</SL>
+            <div style={{ padding:'6px 10px', border:`1px solid ${T_.border}`, borderRadius:T_.r2, fontSize:13, color: slot.item ? T_.ink : T_.ink3 }}>{slot.item || '持ち物を検索...'}</div>
+          </div>
+        </div>
+        <SL>実数値 / 能力P</SL>
+        <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'6px 16px' }}>
+          {stats.map(s => (
+            <div key={s.key} style={{ display:'flex', alignItems:'center', gap:6 }}>
+              <div style={{ minWidth:28, fontSize:10, color:T_.ink3 }}>{s.label}</div>
+              <div style={{ fontSize:16, fontWeight:700, fontFamily:T_.fontMono, minWidth:30, color: s.nat===1.1?T_.bad:s.nat===0.9?'#5A8FE0':T_.ink }}>{s.value}</div>
+              <div style={{ display:'flex', alignItems:'center', gap:2, border:`1px solid ${T_.border}`, borderRadius:T_.r2, padding:'2px 6px', flex:1 }}>
+                <span style={{ fontSize:11, color:T_.ink3, fontFamily:T_.fontMono }}>{s.ev}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </CA>
+  );
+}
+
+function ScreenParty() {
+  const [sel, setSel] = _useState(0);
+  const party = MOCK_.party;
+  const slot = party[sel];
+  return (
+    <div style={{ display:'flex', flexDirection:'column', height:'100%' }}>
+      <AH title="パーティ登録" subtitle="タップして編集" />
+      <div style={{ flex:1, overflowY:'auto', padding:'12px 12px 70px' }}>
+        <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8, marginBottom:14 }}>
+          {party.map((s, i) => <SlotCard key={i} slot={s} selected={sel===i} onClick={() => setSel(i)} />)}
+        </div>
+        {slot && <EditPanel slot={slot} />}
+      </div>
+      <TAB active="party" onChange={()=>{}} />
+    </div>
+  );
+}
+
+window.ScreenParty = ScreenParty;
+</script>
+
+<!-- ===== SCREEN: DAMAGE ===== -->
+<script type="text/babel">
+const { TypeBadge:TB2, Card:CA2, SectionLabel:SL2, DamageBar:DB2, HitChip:HC2, EffLabel:EL2, TabBar:TAB2, AppHeader:AH2 } = window.UI;
+const T2 = window.T;
+const MOCK2 = window.MOCK;
+
+function NatureToggle({ value }) {
+  const opts = [
+    { v:0.9, label:'▼', activeColor:'#5A8FE0' },
+    { v:1.0, label:'−', activeColor:T2.ink3 },
+    { v:1.1, label:'▲', activeColor:T2.bad },
+  ];
+  return (
+    <div style={{ display:'flex', gap:2 }}>
+      {opts.map(o => (
+        <button key={o.v} style={{
+          width:26, height:26, border:`1px solid ${T2.border}`, borderRadius:T2.r1,
+          cursor:'pointer', fontSize:12, fontWeight:700,
+          background: value===o.v ? (o.v===1.1?T2.badSoft:o.v===0.9?'#EAF0FF':T2.bgSub) : T2.surface,
+          color: value===o.v ? o.activeColor : T2.muted,
+        }}>{o.label}</button>
+      ))}
+    </div>
+  );
+}
+
+function EVRow({ label, stat, ev, nat }) {
+  return (
+    <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:6 }}>
+      <div style={{ fontSize:10, color:T2.ink3, minWidth:28 }}>{label}</div>
+      <div style={{ fontSize:17, fontWeight:700, fontFamily:T2.fontMono, minWidth:32, textAlign:'right', color: nat===1.1?T2.bad:nat===0.9?'#5A8FE0':T2.ink }}>{stat}</div>
+      <div style={{ flex:1 }} />
+      <div style={{ display:'flex', alignItems:'center', height:28, gap:4, border:`1px solid ${T2.border}`, borderRadius:T2.r2, padding:'0 6px' }}>
+        <span style={{ fontSize:10, color:T2.ink3 }}>能力P</span>
+        <span style={{ fontSize:13, fontFamily:T2.fontMono, color:T2.ink }}>{ev}</span>
+      </div>
+      {label!=='HP' && <NatureToggle value={nat} />}
+    </div>
+  );
+}
+
+function PokeSideCard({ role, roleColor, poke, stats }) {
+  return (
+    <CA2 style={{ padding:'10px 12px' }}>
+      <div style={{ height:3, borderRadius:`${T2.r3}px ${T2.r3}px 0 0`, background:roleColor, margin:'-10px -12px 8px' }} />
+      <div style={{ fontSize:10, fontWeight:700, color:roleColor, letterSpacing:'0.1em', marginBottom:8 }}>{role}</div>
+      <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:10, padding:'6px 8px', background:T2.bgSub, borderRadius:T2.r2 }}>
+        <img src={poke.img} width={36} height={36} style={{ objectFit:'contain' }} alt="" />
+        <div>
+          <div style={{ fontSize:13, fontWeight:700 }}>{poke.name}</div>
+          <div style={{ display:'flex', gap:3, marginTop:2 }}>
+            {poke.types.map(t => <TB2 key={t} type={t} size="xs" />)}
+          </div>
+        </div>
+      </div>
+      <div style={{ display:'flex', gap:6, marginBottom:10 }}>
+        <div style={{ flex:1, padding:'4px 8px', background:T2.bgSub, borderRadius:T2.r1, fontSize:11, color:T2.ink2 }}>
+          <span style={{ fontSize:9, color:T2.ink3, display:'block' }}>特性</span>
+          {poke.ability || 'てつのこぶし'}
+        </div>
+        <div style={{ flex:1, padding:'4px 8px', background:T2.bgSub, borderRadius:T2.r1, fontSize:11, color:poke.item?T2.ink2:T2.ink3 }}>
+          <span style={{ fontSize:9, color:T2.ink3, display:'block' }}>持ち物</span>
+          {poke.item || 'なし'}
+        </div>
+      </div>
+      {stats.map(s => <EVRow key={s.key} label={s.label} stat={s.stat} ev={s.ev} nat={s.nat} />)}
+      <div style={{ display:'flex', alignItems:'center', gap:6, marginTop:4 }}>
+        <span style={{ fontSize:10, color:T2.ink3 }}>ランク</span>
+        <span style={{ fontSize:13, fontWeight:700, fontFamily:T2.fontMono, color:T2.ink }}>0</span>
+      </div>
+    </CA2>
+  );
+}
+
+function DamageReadout({ result, move }) {
+  const barColor = result.isOneshot ? T2.bad : '#5A8FE0';
+  return (
+    <CA2 style={{ padding:'16px 16px 14px', position:'relative', overflow:'hidden' }}>
+      <div style={{ position:'absolute', top:0, left:0, right:0, height:4, background:`linear-gradient(90deg,${T2.bad},${T2.primary})` }} />
+      <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:8 }}>
+        <EL2 effectiveness={result.effectiveness} />
+        <span style={{ fontSize:12, color:T2.ink3 }}>{move.name}（物理）</span>
+        <TB2 type={move.type} size="xs" />
+        <HC2 hits={result.hits} isOneshot={result.isOneshot} style={{ marginLeft:'auto' }} />
+      </div>
+      <div style={{ marginBottom:6 }}>
+        <span style={{ fontSize:44, fontWeight:700, fontFamily:T2.fontMono, color:result.isOneshot?T2.bad:T2.ink, letterSpacing:'-0.02em' }}>
+          {result.min}<span style={{ fontSize:24, fontWeight:400, color:T2.ink3, margin:'0 6px' }}>〜</span>{result.max}
+        </span>
+        <span style={{ fontSize:13, color:T2.ink3, marginLeft:4 }}>ダメージ</span>
+      </div>
+      <div style={{ fontSize:16, fontWeight:700, fontFamily:T2.fontMono, color:T2.ink2, marginBottom:12 }}>
+        {result.minPct.toFixed(1)}%
+        <span style={{ fontWeight:400, color:T2.ink3 }}> 〜 </span>
+        {result.maxPct.toFixed(1)}%
+        <span style={{ fontSize:11, fontWeight:400, color:T2.ink3, fontFamily:T2.fontJp, marginLeft:6 }}>(HP: {result.hp})</span>
+      </div>
+      <DB2 minPct={result.minPct} maxPct={result.maxPct} color={barColor} />
+    </CA2>
+  );
+}
+
+function ScreenDamage() {
+  const d = MOCK2.damage;
+  const atkStats = [{ key:'atk', label:'攻撃', stat:211, ev:32, nat:1.1 }];
+  const defStats = [
+    { key:'hp',  label:'HP',   stat:197, ev:2,  nat:1.0 },
+    { key:'def', label:'防御', stat:150, ev:0,  nat:1.0 },
+  ];
+  const result = { ...d.result, hp:197 };
+  return (
+    <div style={{ display:'flex', flexDirection:'column', height:'100%' }}>
+      <AH2 title="ダメージ計算" />
+      <div style={{ flex:1, overflowY:'auto', padding:'12px 12px 70px', display:'flex', flexDirection:'column', gap:8 }}>
+        <PokeSideCard role="⚔ 攻撃側" roleColor={T2.primary} poke={{ ...d.atk, img:MOCK2.party[0].img }} stats={atkStats} />
+        <PokeSideCard role="🛡 受け側" roleColor={T2.ink2}    poke={{ ...d.def, img:MOCK2.party[1].img, ability:'じきゅうりょく' }} stats={defStats} />
+        <CA2 style={{ padding:'10px 12px' }}>
+          <SL2>わざ</SL2>
+          <div style={{ display:'flex', alignItems:'center', gap:8, padding:'8px 10px', border:`1px solid ${T2.primary}`, borderRadius:T2.r2, background:T2.primarySoft }}>
+            <TB2 type={d.move.type} size="sm" />
+            <span style={{ fontSize:13, fontWeight:700, flex:1 }}>{d.move.name}</span>
+            <span style={{ fontSize:11, color:T2.ink3, fontFamily:T2.fontMono }}>威力{d.move.power}</span>
+          </div>
+        </CA2>
+        <DamageReadout result={result} move={d.move} />
+      </div>
+      <TAB2 active="damage" onChange={()=>{}} />
+    </div>
+  );
+}
+
+window.ScreenDamage = ScreenDamage;
+</script>
+
+<!-- ===== SCREEN: META ===== -->
+<script type="text/babel">
+const { TypeBadge:TB3, Card:CA3, SectionLabel:SL3, TabBar:TAB3, AppHeader:AH3 } = window.UI;
+const T3 = window.T;
+const MOCK3 = window.MOCK;
+
+const MATCH = [
+  { score: 2, bg:T3.good,                    color:'#fff',   symbol:'◎', label:'大有利' },
+  { score: 1, bg:'oklch(0.85 0.07 152)',      color:T3.good,  symbol:'○', label:'有利' },
+  { score: 0, bg:T3.bgSub,                   color:T3.ink3,  symbol:'−', label:'互角' },
+  { score:-1, bg:'oklch(0.88 0.07 28)',       color:T3.bad,   symbol:'△', label:'不利' },
+  { score:-2, bg:T3.bad,                      color:'#fff',   symbol:'×', label:'大不利' },
+];
+
+function getMatch(score) {
+  return MATCH.find(m => m.score === Math.max(-2,Math.min(2,score))) || MATCH[2];
+}
+
+const MATRIX = [
+  [ 2, 0,-1, 1, 0, 0],
+  [ 1, 0, 2,-1, 0, 1],
+  [-1, 0, 2, 0, 1, 0],
+  [ 1, 0, 0,-2, 0, 1],
+  [ 0, 1, 0, 2,-1, 0],
+];
+
+function MatchCell({ score }) {
+  const m = getMatch(score);
+  return (
+    <div style={{
+      width:34, height:34, borderRadius:T3.r1,
+      background:m.bg, color:m.color,
+      display:'flex', alignItems:'center', justifyContent:'center',
+      fontSize:14, fontWeight:700, flexShrink:0,
+    }}>{m.symbol}</div>
+  );
+}
+
+function ScoreBadge({ score }) {
+  const color = score>0?T3.good:score<0?T3.bad:T3.ink3;
+  return (
+    <span style={{ fontSize:13, fontWeight:700, fontFamily:T3.fontMono, color }}>
+      {score>0?`+${score}`:score}
+    </span>
+  );
+}
+
+function ScreenMeta() {
+  const party = MOCK3.party.filter(Boolean);
+  const meta = MOCK3.metaTop;
+  const totalScore = 7;
+  return (
+    <div style={{ display:'flex', flexDirection:'column', height:'100%' }}>
+      <AH3 title="メタ分析" subtitle="環境上位ポケモンとの相性" />
+      <div style={{ flex:1, overflowY:'auto', padding:'12px 12px 70px' }}>
+
+        <CA3 style={{ padding:'12px 14px', marginBottom:10 }}>
+          <div style={{ display:'flex', alignItems:'center', gap:12, marginBottom:10 }}>
+            <div>
+              <div style={{ fontSize:10, color:T3.ink3, letterSpacing:'0.1em' }}>総合スコア</div>
+              <div style={{ fontSize:32, fontWeight:900, fontFamily:T3.fontMono, color:totalScore>0?T3.good:T3.bad, lineHeight:1.1 }}>
+                {totalScore>0?`+${totalScore}`:totalScore}
+                <span style={{ fontSize:13, fontWeight:400, color:T3.ink3, fontFamily:T3.fontJp }}> / {party.length*meta.length*2}</span>
+              </div>
+            </div>
+            <div style={{ flex:1 }} />
+            <div style={{ display:'flex', gap:6 }}>
+              {[['◎',T3.good,'有利'],['−',T3.ink3,'互角'],['×',T3.bad,'不利']].map(([s,c,l]) => (
+                <div key={l} style={{ textAlign:'center' }}>
+                  <div style={{ fontSize:16, fontWeight:700, color:c }}>{s}</div>
+                  <div style={{ fontSize:9, color:T3.ink3 }}>{l}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div style={{ display:'flex', gap:6, flexWrap:'wrap' }}>
+            {MATCH.map(m => (
+              <span key={m.score} style={{ display:'inline-flex', alignItems:'center', gap:4, fontSize:10, color:T3.ink3 }}>
+                <span style={{ display:'inline-flex', alignItems:'center', justifyContent:'center', width:18, height:18, borderRadius:T3.r1, background:m.bg, color:m.color, fontSize:10, fontWeight:700 }}>{m.symbol}</span>
+                {m.label}
+              </span>
+            ))}
+          </div>
+        </CA3>
+
+        <CA3 style={{ padding:'10px 12px', marginBottom:10 }}>
+          <SL3>相性マトリクス（自パーティ × 環境上位）</SL3>
+          <div style={{ overflowX:'auto' }}>
+            <table style={{ borderCollapse:'separate', borderSpacing:4, minWidth:'100%' }}>
+              <thead>
+                <tr>
+                  <td style={{ width:36 }} />
+                  {meta.map((m,i) => (
+                    <th key={i} style={{ width:34, padding:0 }}>
+                      <img src={m.img} width={28} height={28} style={{ objectFit:'contain', display:'block', margin:'0 auto' }} alt="" />
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {party.map((p,pi) => (
+                  <tr key={pi}>
+                    <td style={{ padding:'2px 4px 2px 0' }}>
+                      <img src={p.img} width={28} height={28} style={{ objectFit:'contain' }} alt="" />
+                    </td>
+                    {meta.map((_,mi) => (
+                      <td key={mi} style={{ padding:2 }}>
+                        <MatchCell score={MATRIX[pi]?.[mi] ?? 0} />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </CA3>
+
+        <CA3 style={{ padding:'10px 12px', marginBottom:10 }}>
+          <SL3>環境ポケモン別スコア</SL3>
+          {meta.map((m,i) => {
+            const score = MATRIX.reduce((s,row) => s+(row[i]??0), 0);
+            return (
+              <div key={i} style={{ display:'flex', alignItems:'center', gap:8, padding:'7px 0', borderBottom:i<meta.length-1?`1px solid ${T3.border}`:'none' }}>
+                <img src={m.img} width={32} height={32} style={{ objectFit:'contain' }} alt="" />
+                <div style={{ flex:1 }}>
+                  <div style={{ fontSize:13, fontWeight:700 }}>{m.name}</div>
+                  <div style={{ display:'flex', gap:3, marginTop:2 }}>
+                    {m.types.map(t => <TB3 key={t} type={t} size="xs" />)}
+                  </div>
+                </div>
+                <span style={{ fontSize:10, color:T3.ink3, fontFamily:T3.fontMono }}>{m.rate}</span>
+                <ScoreBadge score={score} />
+              </div>
+            );
+          })}
+        </CA3>
+
+        <CA3 style={{ padding:'10px 12px' }}>
+          <SL3>補完候補</SL3>
+          <div style={{ display:'flex', gap:8 }}>
+            {[
+              { name:'ルカリオ',  types:['fighting','steel'], img:'https://img.gamewith.jp/article_tools/pokemon-champions/gacha/448.png', gain:'+4' },
+              { name:'カイリュー', types:['dragon','flying'],  img:'https://img.gamewith.jp/article_tools/pokemon-champions/gacha/149.png', gain:'+3' },
+            ].map(r => (
+              <div key={r.name} style={{ flex:1, padding:'8px', background:T3.bgSub, borderRadius:T3.r2, display:'flex', flexDirection:'column', alignItems:'center', gap:4 }}>
+                <img src={r.img} width={36} height={36} style={{ objectFit:'contain' }} alt="" />
+                <div style={{ fontSize:11, fontWeight:700 }}>{r.name}</div>
+                <div style={{ display:'flex', gap:3, flexWrap:'wrap', justifyContent:'center' }}>
+                  {r.types.map(t => <TB3 key={t} type={t} size="xs" />)}
+                </div>
+                <div style={{ fontSize:12, fontWeight:700, fontFamily:T3.fontMono, color:T3.good }}>{r.gain}</div>
+              </div>
+            ))}
+          </div>
+        </CA3>
+      </div>
+      <TAB3 active="meta" onChange={()=>{}} />
+    </div>
+  );
+}
+
+window.ScreenMeta = ScreenMeta;
+</script>
+
+<!-- ===== IOS FRAME ===== -->
+<script type="text/babel">
+function IosFrame({ children, title }) {
+  const W=390, H=844, BEZEL=16, CORNER=52;
+  return (
+    <div style={{ display:'inline-flex', flexDirection:'column', alignItems:'center', flexShrink:0 }}>
+      {title && (
+        <div style={{ fontSize:11, fontWeight:700, letterSpacing:'0.1em', color:'rgba(0,0,0,0.4)', marginBottom:10, textTransform:'uppercase' }}>{title}</div>
+      )}
+      <div style={{
+        width:W+BEZEL*2, height:H+BEZEL*2, borderRadius:CORNER+BEZEL,
+        background:'#1a1a1c',
+        boxShadow:'0 32px 80px rgba(0,0,0,0.45),0 0 0 1px rgba(255,255,255,0.08) inset',
+        padding:BEZEL, position:'relative', flexShrink:0,
+      }}>
+        <div style={{ width:W, height:H, borderRadius:CORNER, overflow:'hidden', background:'#fff', position:'relative' }}>
+          {/* Dynamic Island */}
+          <div style={{ position:'absolute', top:12, left:'50%', transform:'translateX(-50%)', width:120, height:34, background:'#000', borderRadius:20, zIndex:100 }} />
+          {/* App content sits below status bar */}
+          <div style={{ position:'absolute', top:59, left:0, right:0, bottom:0 }}>
+            {children}
+          </div>
+          {/* Home indicator */}
+          <div style={{ position:'absolute', bottom:8, left:'50%', transform:'translateX(-50%)', width:134, height:5, background:'rgba(0,0,0,0.2)', borderRadius:3, zIndex:100 }} />
+        </div>
+        {[90,130,170].map((top,i) => (
+          <div key={i} style={{ position:'absolute', left:-4, top:top, width:4, height:i===0?32:56, background:'#3a3a3c', borderRadius:'2px 0 0 2px' }} />
+        ))}
+        <div style={{ position:'absolute', right:-4, top:130, width:4, height:80, background:'#3a3a3c', borderRadius:'0 2px 2px 0' }} />
+      </div>
+    </div>
+  );
+}
+window.IosFrame = IosFrame;
+</script>
+
+<!-- ===== SYSTEM BOARD ===== -->
+<script type="text/babel">
+const { TypeBadge:TB4, Pill:PL4, NatureChip:NC4, StatBar:SB4, Card:CA4, SectionLabel:SL4, DamageBar:DB4, HitChip:HC4, EffLabel:EL4 } = window.UI;
+const T4 = window.T;
+
+function Swatch({ label, bg }) {
+  return (
+    <div style={{ display:'flex', flexDirection:'column', gap:4, alignItems:'center' }}>
+      <div style={{ width:48, height:48, borderRadius:T4.r2, background:bg, border:'1px solid rgba(0,0,0,0.08)' }} />
+      <div style={{ fontSize:9, color:'rgba(0,0,0,0.5)', textAlign:'center', maxWidth:56 }}>{label}</div>
+    </div>
+  );
+}
+
+function BoardSection({ title, children }) {
+  return (
+    <div style={{ marginBottom:24 }}>
+      <div style={{ fontSize:11, fontWeight:700, letterSpacing:'0.12em', color:'rgba(0,0,0,0.4)', textTransform:'uppercase', marginBottom:10 }}>{title}</div>
+      {children}
+    </div>
+  );
+}
+
+function SystemBoard() {
+  return (
+    <div style={{ padding:'20px 16px', background:'#f8f7f5', fontFamily:T4.fontJp, overflowY:'auto', height:'100%' }}>
+      <div style={{ fontSize:18, fontWeight:900, marginBottom:3 }}>Design System</div>
+      <div style={{ fontSize:11, color:'rgba(0,0,0,0.4)', marginBottom:22 }}>ポケモンチャンピオンズ分析アプリ</div>
+
+      <BoardSection title="Colors — Brand">
+        <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
+          <Swatch label="primary"     bg={T4.primary} />
+          <Swatch label="primarySoft" bg={T4.primarySoft} />
+          <Swatch label="good"        bg={T4.good} />
+          <Swatch label="goodSoft"    bg={T4.goodSoft} />
+          <Swatch label="bad"         bg={T4.bad} />
+          <Swatch label="badSoft"     bg={T4.badSoft} />
+        </div>
+      </BoardSection>
+
+      <BoardSection title="Colors — Surface">
+        <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
+          <Swatch label="surface" bg={T4.surface} />
+          <Swatch label="bgSub"   bg={T4.bgSub} />
+          <Swatch label="bg"      bg={T4.bg} />
+          <Swatch label="border"  bg={T4.border} />
+          <Swatch label="ink"     bg={T4.ink} />
+          <Swatch label="ink2"    bg={T4.ink2} />
+          <Swatch label="ink3"    bg={T4.ink3} />
+          <Swatch label="muted"   bg={T4.muted} />
+        </div>
+      </BoardSection>
+
+      <BoardSection title="Typography">
+        <CA4 style={{ padding:'12px 14px' }}>
+          <div style={{ fontSize:22, fontWeight:900, marginBottom:3 }}>見出し H1</div>
+          <div style={{ fontSize:16, fontWeight:700, marginBottom:3, color:T4.ink2 }}>サブタイトル H2</div>
+          <div style={{ fontSize:13, marginBottom:3 }}>本文テキスト — Noto Sans JP</div>
+          <div style={{ fontSize:11, color:T4.ink3, marginBottom:8 }}>キャプション / ラベル</div>
+          <div style={{ fontFamily:T4.fontMono, fontSize:28, fontWeight:700, color:T4.bad }}>86.3%</div>
+          <div style={{ fontFamily:T4.fontMono, fontSize:11, color:T4.ink3 }}>JetBrains Mono</div>
+        </CA4>
+      </BoardSection>
+
+      <BoardSection title="Type Badges">
+        <CA4 style={{ padding:'10px 12px' }}>
+          <div style={{ display:'flex', gap:4, flexWrap:'wrap', marginBottom:6 }}>
+            {['fire','water','grass','electric','ice','fighting','poison','ground'].map(t => <TB4 key={t} type={t} size="sm" />)}
+          </div>
+          <div style={{ display:'flex', gap:4, flexWrap:'wrap' }}>
+            {['flying','psychic','bug','rock','ghost','dragon','dark','steel','fairy','normal'].map(t => <TB4 key={t} type={t} size="sm" />)}
+          </div>
+        </CA4>
+      </BoardSection>
+
+      <BoardSection title="Pill Buttons">
+        <CA4 style={{ padding:'10px 12px' }}>
+          <div style={{ display:'flex', gap:6, flexWrap:'wrap', marginBottom:8 }}>
+            {[['primary','primary'],['good','good'],['bad','bad'],['soft','soft'],['neutral','neutral'],['outline','outline']].map(([tone,label]) => (
+              <PL4 key={tone} tone={tone} size="sm">{label}</PL4>
+            ))}
+          </div>
+        </CA4>
+      </BoardSection>
+
+      <BoardSection title="Damage Components">
+        <CA4 style={{ padding:'10px 12px' }}>
+          <div style={{ marginBottom:8 }}>
+            <DB4 minPct={68} maxPct={82} color={T4.primary} />
+            <div style={{ marginTop:6 }}><DB4 minPct={92} maxPct={110} color={T4.bad} /></div>
+          </div>
+          <div style={{ display:'flex', gap:8, marginBottom:8 }}>
+            <HC4 hits={2} isOneshot={false} />
+            <HC4 hits={1} isOneshot={true} />
+          </div>
+          <div style={{ display:'flex', gap:8 }}>
+            <EL4 effectiveness={2} />
+            <EL4 effectiveness={0.5} />
+            <EL4 effectiveness={1} />
+            <EL4 effectiveness={0} />
+          </div>
+        </CA4>
+      </BoardSection>
+
+      <BoardSection title="Stat Bar">
+        <CA4 style={{ padding:'10px 12px' }}>
+          {[['攻撃',150],['特攻',95],['素早',120],['防御',65]].map(([l,v]) => (
+            <div key={l} style={{ display:'flex', alignItems:'center', gap:8, marginBottom:6 }}>
+              <div style={{ minWidth:28, fontSize:10, color:T4.ink3 }}>{l}</div>
+              <div style={{ fontFamily:T4.fontMono, fontSize:13, fontWeight:700, minWidth:32 }}>{v}</div>
+              <div style={{ flex:1 }}><SB4 value={v} /></div>
+            </div>
+          ))}
+        </CA4>
+      </BoardSection>
+    </div>
+  );
+}
+window.SystemBoard = SystemBoard;
+</script>
+
+<!-- ===== APP ===== -->
+<script type="text/babel">
+function DesignCanvas() {
+  const screens = [
+    { id:'party',  label:'パーティ登録',  Component: window.ScreenParty  },
+    { id:'damage', label:'ダメージ計算',  Component: window.ScreenDamage },
+    { id:'meta',   label:'メタ分析',      Component: window.ScreenMeta   },
+  ];
+  return (
+    <div style={{ minHeight:'100vh', background:'#eceae5', fontFamily:'"Noto Sans JP",system-ui,sans-serif' }}>
+      <div style={{ padding:'28px 40px 20px', borderBottom:'1px solid rgba(0,0,0,0.1)' }}>
+        <div style={{ fontSize:22, fontWeight:900, color:'#1a1a1c', marginBottom:3 }}>ポケモンチャンピオンズ分析アプリ</div>
+        <div style={{ fontSize:12, color:'rgba(0,0,0,0.4)' }}>Design Canvas — Mobile UI Mock</div>
+      </div>
+      <div style={{ padding:'40px', overflowX:'auto', display:'flex', gap:48, alignItems:'flex-start' }}>
+        <div style={{ display:'inline-flex', flexDirection:'column', alignItems:'center', flexShrink:0 }}>
+          <div style={{ fontSize:11, fontWeight:700, letterSpacing:'0.1em', color:'rgba(0,0,0,0.4)', marginBottom:10, textTransform:'uppercase' }}>Design System</div>
+          <div style={{ width:340, height:844, borderRadius:24, overflow:'hidden', background:'#f8f7f5', border:'1px solid rgba(0,0,0,0.1)', boxShadow:'0 8px 32px rgba(0,0,0,0.12)' }}>
+            <window.SystemBoard />
+          </div>
+        </div>
+        {screens.map(({ id, label, Component }) => (
+          <window.IosFrame key={id} title={label}>
+            <Component />
+          </window.IosFrame>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<DesignCanvas />);
+</script>
+
+</body>
+</html>
