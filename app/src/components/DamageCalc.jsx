@@ -397,8 +397,7 @@ function PokeSide({ side, party, meta, allItems, state, onChange }) {
               </div>
             </div>
 
-            {/* EVプリセット（受け側） */}
-            {!isAtk && <EVPreset metaPokemon={metaPokemon} onApply={ev => onChange({ ev, natureMults: initNatureMults(metaPokemon) })} />}
+            <EVPreset metaPokemon={metaPokemon} onApply={ev => onChange({ ev, natureMults: initNatureMults(metaPokemon) })} />
 
             {/* 実数値 / 努力値 */}
             <SectionLabel>実数値 / 努力値</SectionLabel>
@@ -721,7 +720,7 @@ export function DamageCalc({ party, meta }) {
   const critResult   = useMemo(() => calcResult(true),  [calcResult]);
 
   // スティッキーパネル常時表示
-  const stickyH = (atk.pokemon || def.pokemon) ? (normalResult ? 110 : 50) : 0;
+  const stickyH = (atk.pokemon || def.pokemon) ? (normalResult ? 130 : 90) : 0;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%', paddingBottom: 58 + stickyH }}>

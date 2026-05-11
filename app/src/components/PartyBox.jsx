@@ -1,5 +1,6 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { Plus, Trash2, Check } from 'lucide-react';
+import { matchesQuery } from '../utils/kana';
 import { PokemonSearch } from './PokemonSearch';
 import { TextSearch } from './TextSearch';
 import { NATURES } from '../data/natures';
@@ -9,6 +10,81 @@ import { Card, SectionLabel, TypeBadge, AppHeader } from './UI';
 import { T } from '../tokens';
 
 const STAT_LABELS = { hp: 'HP', atk: '攻撃', def: '防御', spa: '特攻', spd: '特防', spe: '素早' };
+
+function MoveSearchSelect({ value, onChange, options, metaRates, placeholder }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const inputRef = useRef(null);
+
+  const filtered = useMemo(() => {
+    const base = query ? options.filter(n => matchesQuery(n, query)) : options;
+    return [...base].sort((a, b) => {
+      const ra = metaRates[a] ? parseFloat(metaRates[a]) : 0;
+      const rb = metaRates[b] ? parseFloat(metaRates[b]) : 0;
+      return rb - ra;
+    }).slice(0, 80);
+  }, [options, query, metaRates]);
+
+  const handleOpen = () => { setOpen(true); setTimeout(() => inputRef.current?.focus(), 50); };
+  const handleSelect = (name) => { onChange(name); setOpen(false); setQuery(''); };
+
+  return (
+    <div style={{ position: 'relative', marginBottom: 6 }}>
+      <div style={{ display: 'flex', gap: 4 }}>
+        <button onClick={handleOpen} style={{
+          flex: 1, padding: '7px 10px', border: `1px solid ${T.border}`, borderRadius: T.r2,
+          background: T.surface, fontSize: 13, color: value ? T.ink : T.muted,
+          textAlign: 'left', cursor: 'pointer',
+        }}>
+          {value || placeholder}
+        </button>
+        {value && (
+          <button onClick={() => onChange('')} style={{
+            padding: '0 10px', border: `1px solid ${T.border}`, borderRadius: T.r2,
+            background: T.surface, color: T.muted, cursor: 'pointer', fontSize: 13,
+          }}>×</button>
+        )}
+      </div>
+      {open && (
+        <div style={{
+          position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 300,
+          background: T.surface, border: `1px solid ${T.border}`, borderRadius: T.r2,
+          boxShadow: '0 4px 16px rgba(0,0,0,0.15)', marginTop: 2,
+        }}>
+          <input
+            ref={inputRef}
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            onBlur={() => setTimeout(() => setOpen(false), 150)}
+            placeholder="わざ名で検索..."
+            style={{
+              width: '100%', padding: '8px 12px', border: 'none',
+              borderBottom: `1px solid ${T.border}`, fontSize: 13, outline: 'none',
+              boxSizing: 'border-box', background: T.surface, color: T.ink,
+            }}
+          />
+          <ul style={{ margin: 0, padding: 0, listStyle: 'none', maxHeight: 220, overflowY: 'auto' }}>
+            {filtered.map(name => (
+              <li key={name}
+                onMouseDown={() => handleSelect(name)}
+                onTouchEnd={e => { e.preventDefault(); handleSelect(name); }}
+                style={{
+                  padding: '8px 12px', cursor: 'pointer', fontSize: 13,
+                  display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                  background: name === value ? T.primarySoft : '',
+                }}
+              >
+                <span style={{ color: name === value ? T.primary : T.ink }}>{name}</span>
+                {metaRates[name] && <span style={{ fontSize: 11, color: T.good, fontFamily: T.fontMono }}>{metaRates[name]}</span>}
+              </li>
+            ))}
+            {filtered.length === 0 && <li style={{ padding: '10px 12px', color: T.muted, fontSize: 13 }}>該当なし</li>}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function PartyBox({ party, meta, parties, activeId, setActiveId, addParty, deleteParty, renameParty, setPokemon, updateSlot, clearSlot }) {
   const [editingSlot, setEditingSlot] = useState(null);
@@ -312,35 +388,25 @@ export function PartyBox({ party, meta, parties, activeId, setActiveId, addParty
 
                   {/* わざ */}
                   <SectionLabel>わざ（最大4つ）</SectionLabel>
-                  {[0, 1, 2, 3].map(mi => {
+                  {(() => {
                     const metaPokemon = meta.find(p => p.id === editing.id);
                     const metaRates = Object.fromEntries((metaPokemon?.moves || []).map(m => [m.name, m.rate]));
                     const learnNames = learnsetsData[editing.id] || metaPokemon?.moves?.map(m => m.name) || [];
-                    return (
-                      <select
+                    return [0, 1, 2, 3].map(mi => (
+                      <MoveSearchSelect
                         key={mi}
                         value={editing.moves[mi] || ''}
-                        onChange={e => {
+                        onChange={v => {
                           const newMoves = [...editing.moves];
-                          newMoves[mi] = e.target.value;
+                          newMoves[mi] = v;
                           updateSlot(editingSlot, { moves: newMoves });
                         }}
-                        style={{
-                          display: 'block', width: '100%', marginBottom: 6,
-                          padding: '7px 8px', border: `1px solid ${T.border}`,
-                          borderRadius: T.r2, fontSize: 13,
-                          background: T.surface, color: T.ink,
-                        }}
-                      >
-                        <option value="">── わざ {mi + 1} ──</option>
-                        {learnNames.map(name => (
-                          <option key={name} value={name}>
-                            {name}{metaRates[name] ? `（${metaRates[name]}）` : ''}
-                          </option>
-                        ))}
-                      </select>
-                    );
-                  })}
+                        options={learnNames}
+                        metaRates={metaRates}
+                        placeholder={`── わざ ${mi + 1} ──`}
+                      />
+                    ));
+                  })()}
                 </>
               )}
             </div>

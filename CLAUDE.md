@@ -41,3 +41,7 @@ node scraper/fetch-learnsets.js
 ## デプロイ
 
 Vercel（GitHubと連携、pushで自動デプロイ）
+
+- 本番URL: https://pokemon-champions-app-delta.vercel.app
+- GitHubリポジトリ: https://github.com/mitsfranken/pokemon-champions-app
+- mainブランチへのpushで自動デプロイ
